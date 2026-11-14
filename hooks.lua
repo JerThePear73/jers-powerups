@@ -168,12 +168,14 @@ local function mario_update(m)
             end
 
             if s.capTimer2 < 1 then -- fix this
+                if m.playerIndex == 0 then
+                    m.flags = m.flags & ~MARIO_WING_CAP
+                    m.flags = m.flags & ~MARIO_VANISH_CAP
+                    m.flags = m.flags & ~MARIO_METAL_CAP
+                    spawn_mist_particles_with_sound(SOUND_MENU_ENTER_PIPE)
+                end
                 s.powerupFlags = 0
-                m.flags = m.flags & ~MARIO_WING_CAP
-                m.flags = m.flags & ~MARIO_VANISH_CAP
-                m.flags = m.flags & ~MARIO_METAL_CAP
                 network_player_reset_override_palette(np)
-                spawn_mist_particles_with_sound(SOUND_MENU_ENTER_PIPE)
                 if e.displayPowerup then
                     e.displayPowerup = false
                 end

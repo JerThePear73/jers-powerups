@@ -240,6 +240,7 @@ function pause_check()
 end
 
 function store_powerup(m, pu)
+    if m.playerIndex ~= 0 then return end
     local e = gPowerupStates[m.playerIndex]
 
     audio_sample_play(SOUND_POWERUP_SAVE, m.pos, 1)
@@ -290,6 +291,7 @@ function spawn_powerup_from_bhv(o, velX, velY, angle, parent)
                     pu.oBehParams       = powerType
                     local spawnSound = pu.oBehParams == POWERUP_GOLD and SOUND_POWERUP_GOLD_APPEAR or SOUND_POWERUP_APPEAR
                     spawn_mist_particles()
+                    audio_sample_stop(spawnSound)
                     audio_sample_play(spawnSound, {x = pu.oPosX, y = pu.oPosY, z = pu.oPosZ}, pause_check())
                     if parent ~= nil then
                         pu.parentObj = parent
@@ -324,6 +326,7 @@ function spawn_powerup_manual(x, y, z, velX, velY, angle, type, sound)
             spawnSound = sound
         end
         spawn_mist_particles()
+        audio_sample_stop(spawnSound)
         audio_sample_play(spawnSound, {x = pu.oPosX, y = pu.oPosY, z = pu.oPosZ}, pause_check())
     end)
 end

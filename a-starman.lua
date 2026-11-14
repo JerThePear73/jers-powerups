@@ -204,9 +204,9 @@ function themes()
 
     if s.hasStarman then
         s.starmanTimer = s.starmanTimer + 1
-        audio_stream_play(MUSIC_STARMAN, false, get_cap_volume())
+        --audio_stream_play(MUSIC_STARMAN, false, get_cap_volume())
     else
-        audio_stream_stop(MUSIC_STARMAN)
+        --audio_stream_stop(MUSIC_STARMAN)
         s.starmanTimer = 0
     end
 end

@@ -453,6 +453,7 @@ local function bhv_icecube_loop(o)
         if m then
             set_mario_action(m, ACT_FREEFALL, 0)
         end
+        o.oNumLootCoins = 0
         obj_mark_for_deletion(o)
     end
 

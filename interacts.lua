@@ -4,8 +4,6 @@ local function general_hit_disallow(proj, target)
     proj.oAction = -1
 end
 local function fire_hit_generic(proj, target)
-    local nearestMarioObject = obj_get_nearest_object_with_behavior_id(target, id_bhvMario)
-    local m = get_mario_state_from_object(nearestMarioObject)
     target.oInteractStatus = target.oInteractStatus | ATTACK_FAST_ATTACK | INT_STATUS_WAS_ATTACKED | INT_STATUS_INTERACTED | INT_STATUS_TOUCHED_BOB_OMB-- | ATTACK_FROM_ABOVE
     spawn_powerup_from_bhv(target, 0, 15, target.oFaceAngleYaw - 0x8000, nil)
     proj.oAction = 1
@@ -13,23 +11,9 @@ local function fire_hit_generic(proj, target)
         target.parentObj.activeFlags = ACTIVE_FLAG_DEACTIVATED
         target.oAction = MONEYBAG_ACT_DEATH
         target.oTimer = 1
-    elseif obj_has_behavior_id(target, id_bhvPiranhaPlant) ~= 0 then
-        if target.oAction ~= PIRANHA_PLANT_ACT_ATTACKED then
-            play_sound(SOUND_OBJ2_PIRANHA_PLANT_DYING, target.header.gfx.cameraToObject);
-            -- Spawn 20 intangible purple particles that quickly dissipate.
-            for i = 1, 20 do
-                spawn_non_sync_object(id_bhvPurpleParticle, E_MODEL_PURPLE_MARBLE, target.oPosX, target.oPosY, target.oPosZ, nil);
-            end
-            stop_secondary_music(1000)
-            target.oAction = PIRANHA_PLANT_ACT_ATTACKED
-        else
-            general_hit_disallow(proj, target)
-        end
     end
 end
 local function fire_hit_snowman(proj, target)
-    local nearestMarioObject = obj_get_nearest_object_with_behavior_id(target, id_bhvMario)
-    local m = get_mario_state_from_object(nearestMarioObject)
     for i=0, 2 do
         spawn_non_sync_object(id_bhvSingleCoinGetsSpawned, E_MODEL_YELLOW_COIN, target.oPosX, target.oPosY, target.oPosZ, nil)
     end
@@ -109,6 +93,40 @@ local function fire_hit_bowser(proj, target)
     end
     obj_mark_for_deletion(proj)
 end
+local function fire_hit_plant(proj, target)
+    if obj_has_behavior_id(target, id_bhvFirePiranhaPlant) ~= 0 then
+        if target.oAction == FIRE_PIRANHA_PLANT_ACT_GROW then
+            fire_hit_generic(proj, target)
+        end
+    else
+        if (
+        target.oAction ~= PIRANHA_PLANT_ACT_WAIT_TO_RESPAWN and
+        target.oAction ~= PIRANHA_PLANT_ACT_SHRINK_AND_DIE and
+        target.oAction ~= PIRANHA_PLANT_ACT_ATTACKED and
+        target.oAction ~= PIRANHA_PLANT_ACT_RESPAWN
+        ) then
+            play_sound(SOUND_OBJ2_PIRANHA_PLANT_DYING, target.header.gfx.cameraToObject);
+            -- Spawn 20 intangible purple particles that quickly dissipate.
+            for i = 1, 20 do
+                spawn_non_sync_object(id_bhvPurpleParticle, E_MODEL_PURPLE_MARBLE, target.oPosX, target.oPosY, target.oPosZ, nil);
+            end
+            stop_secondary_music(1000)
+            target.oAction = PIRANHA_PLANT_ACT_ATTACKED
+            proj.oAction = 1
+        end
+    end
+end
+local function fire_hit_spiny(proj, target)
+    for i=0, 1 do
+        spawn_non_sync_object(id_bhvSingleCoinGetsSpawned, E_MODEL_YELLOW_COIN, target.oPosX, target.oPosY, target.oPosZ, function(coin)
+            coin.oVelY = 20
+        end)
+    end
+    create_sound_spawner(SOUND_OBJ_KOOPA_FLYGUY_DEATH)
+    spawn_mist_particles()
+    obj_mark_for_deletion(target)
+    proj.oAction = 1
+end
 
 ---@param proj Object
 ---@param target Object
@@ -159,7 +177,7 @@ local function ice_hit_bobomb_freeze(proj, target)
     local nearestMarioObject = obj_get_nearest_object_with_behavior_id(target, id_bhvMario)
     local m = get_mario_state_from_object(nearestMarioObject)
     proj.oAction = 1
-    if target.oBehParams ~= 0x100 then -- bobomb has coin
+    if obj_has_behavior_id(target, id_bhvBobomb) ~= 0 and target.oBehParams ~= 0x100 then -- bobomb has coin
         obj_spawn_yellow_coins(target, 1)
     end
     if m.playerIndex == 0 then
@@ -240,7 +258,7 @@ local function ice_hit_mario_freeze(proj, target)
 end
 
 local function bubble_hit_generic_loot_coins(proj, target)
-    if (obj_has_behavior_id(target, id_bhvGoomba) ~= 0) then
+    if obj_has_behavior_id(target, id_bhvGoomba) ~= 0 then
         if target.header.gfx.scale.y <= 0.5 then
             return
         elseif target.header.gfx.scale.y > 1.5 then
@@ -248,12 +266,15 @@ local function bubble_hit_generic_loot_coins(proj, target)
         else
             obj_mark_for_deletion(target)
         end
-    elseif (obj_has_behavior_id(target, id_bhvPokeyBodyPart) ~= 0) then
+    elseif obj_has_behavior_id(target, id_bhvPokeyBodyPart) ~= 0 then
         if target.oNumLootCoins > 0 then
             target.oNumLootCoins = 5
             target.parentObj.oPokeyHeadWasKilled = 1
             obj_mark_for_deletion(target)
         end
+    elseif obj_has_behavior_id(target, id_bhvSpiny) ~= 0 then
+        target.oNumLootCoins = 2
+        obj_mark_for_deletion(target)
     end
     local nearestMarioObject = obj_get_nearest_object_with_behavior_id(target, id_bhvMario)
     local m = get_mario_state_from_object(nearestMarioObject)
@@ -410,12 +431,6 @@ projectileHitInteracts = {
         [POWERUP_BUBBLE] = bubble_hit_generic_loot_coins,
         [POWERUP_GOLD] = fire_hit_generic,
     },
-    [id_bhvFirePiranhaPlant] = {
-        [POWERUP_FIRE] = fire_hit_generic,
-        [POWERUP_ICE] = general_hit_disallow,
-        [POWERUP_BUBBLE] = nil,
-        [POWERUP_GOLD] = fire_hit_generic,
-    },
     [id_bhvEnemyLakitu] = {
         [POWERUP_FIRE] = fire_hit_generic,
         [POWERUP_ICE] = ice_hit_genertic_freeze,
@@ -542,16 +557,16 @@ projectileHitInteracts = {
         [POWERUP_GOLD] = fire_hit_generic,
     },
     [id_bhvFirePiranhaPlant] = {
-        [POWERUP_FIRE] = fire_hit_generic,
+        [POWERUP_FIRE] = fire_hit_plant,
         [POWERUP_ICE] = general_hit_disallow,
         [POWERUP_BUBBLE] = nil,
-        [POWERUP_GOLD] = fire_hit_generic,
+        [POWERUP_GOLD] = fire_hit_plant,
     },
     [id_bhvPiranhaPlant] = {
-        [POWERUP_FIRE] = fire_hit_generic,
+        [POWERUP_FIRE] = fire_hit_plant,
         [POWERUP_ICE] = general_hit_disallow,
         [POWERUP_BUBBLE] = nil,
-        [POWERUP_GOLD] = fire_hit_generic,
+        [POWERUP_GOLD] = fire_hit_plant,
     },
     [id_bhvSmallWhomp] = {
         [POWERUP_FIRE] = general_hit_disallow,
@@ -587,5 +602,11 @@ projectileHitInteracts = {
             obj_mark_for_deletion(target)
             proj.oAction = 1
         end
+    },
+    [id_bhvSpiny] = {
+        [POWERUP_FIRE] = fire_hit_spiny,
+        [POWERUP_ICE] = ice_hit_bobomb_freeze,
+        [POWERUP_BUBBLE] = bubble_hit_generic_loot_coins,
+        [POWERUP_GOLD] = fire_hit_spiny,
     },
 }
