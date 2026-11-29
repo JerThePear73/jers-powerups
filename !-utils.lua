@@ -440,6 +440,7 @@ if _G.betterCoins then
         _G.betterCoins.add_shop_item({
             name = pu.string,
             key = pu.key,
+            type = "Reserve Powerup",
             texture = pu.tex,
             description = "You want a "..pu.string.."? \n\nIt's yours my friend.",
             coins = pu.cost,
